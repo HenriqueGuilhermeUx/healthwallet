@@ -1,3 +1,5 @@
+import { supabase } from './supabase'
+
 interface ExamAnalysisResult {
   summary: string
   items: Array<{
@@ -18,10 +20,14 @@ export async function analyzeExamWithAI(
     throw new Error('Texto do exame é obrigatório')
   }
 
-  const response = await fetch('/.netlify/functions/analyze-exam', {
+  const { data: { session }, error } = await supabase.auth.getSession()
+  if (error || !session?.access_token) throw new Error('Entre novamente para analisar o exame.')
+
+  const response = await fetch('/.netlify/functions/analyze-exam-text', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
     },
     body: JSON.stringify({
       examText,
@@ -41,7 +47,8 @@ export async function analyzeExamWithAI(
 
   const result = await response.json()
 
-  if (!result || !result.summary || !Array.isArray(result.items)) {
+  if (!result || result.error || typeof result.summary !== 'string' || !result.summary.trim() ||
+      !Array.isArray(result.items) || result.items.length === 0 || !Array.isArray(result.nextSteps)) {
     throw new Error('Resposta inválida da análise de exame')
   }
 
