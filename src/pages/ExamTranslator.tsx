@@ -35,7 +35,7 @@ export default function ExamTranslator() {
   const [error, setError] = useState('')
 
   const handleTranslate = async () => {
-    if (!examText.trim()) return
+    if (!examText.trim() || examText.length > 12_000) return
 
     setLoading(true)
     setError('')
@@ -46,9 +46,8 @@ export default function ExamTranslator() {
       const aiResult = await analyzeExamWithAI(examText, selectedType)
       setResult(aiResult)
     } catch (err) {
-      console.error('AI Analysis failed:', err)
       // Nunca mostrar resultado simulado como se fosse do exame do paciente.
-      setError('Não foi possível analisar o exame agora. Tente novamente em alguns minutos.')
+      setError(err instanceof Error ? err.message : 'Não foi possível analisar o exame agora. Tente novamente em alguns minutos.')
     }
 
     setLoading(false)
@@ -84,7 +83,7 @@ export default function ExamTranslator() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold">Tradutor de Exames</h1>
-        <p className="text-sm text-muted-foreground">Cole o texto do laudo para análise</p>
+        <p className="text-sm text-muted-foreground">Cole somente os resultados do laudo. Remova nome, CPF e outros dados de identificação. Ao traduzir, o texto será enviado à OpenAI para interpretação.</p>
       </div>
 
       {/* Error notice */}
@@ -113,6 +112,7 @@ export default function ExamTranslator() {
           <label className="text-sm font-medium mb-1 block">Texto do Laudo</label>
           <textarea
             value={examText}
+            maxLength={12000}
             onChange={(e) => setExamText(e.target.value)}
             placeholder="Cole aqui o texto do seu exame, por exemplo:
 
